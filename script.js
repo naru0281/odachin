@@ -67,3 +67,62 @@ document.addEventListener('DOMContentLoaded',()=>{
     alert('デモサイトのため、フォームは送信されません。');
   });
 });
+
+/* =========================================================
+   Page transition
+========================================================= */
+(() => {
+  const makeTransition = () => {
+    if (document.querySelector('.page-transition')) return document.querySelector('.page-transition');
+    const el = document.createElement('div');
+    el.className = 'page-transition';
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = `
+      <div class="page-transition-mark">
+        <img src="assets/symbol.png" alt="">
+      </div>
+      <div class="page-transition-label">ODACHIN CO., LTD.</div>`;
+    document.body.appendChild(el);
+    return el;
+  };
+
+  const isInternalPageLink = (anchor) => {
+    if (!anchor || anchor.target === '_blank' || anchor.hasAttribute('download')) return false;
+    const raw = anchor.getAttribute('href');
+    if (!raw || raw.startsWith('#') || raw.startsWith('mailto:') || raw.startsWith('tel:') || raw.startsWith('javascript:')) return false;
+    try {
+      const url = new URL(anchor.href, location.href);
+      if (url.origin !== location.origin) return false;
+      if (url.pathname === location.pathname && url.search === location.search && url.hash) return false;
+      return /\.html$/i.test(url.pathname) || url.pathname.endsWith('/');
+    } catch (_) {
+      return false;
+    }
+  };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const transition = makeTransition();
+
+    // Browser back/forward cache may preserve active classes.
+    window.addEventListener('pageshow', () => {
+      document.body.classList.remove('page-leaving');
+      transition.classList.remove('is-active');
+    });
+
+    document.addEventListener('click', (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const anchor = event.target.closest('a');
+      if (!isInternalPageLink(anchor)) return;
+
+      event.preventDefault();
+      const destination = anchor.href;
+      document.body.classList.add('page-leaving');
+      transition.classList.add('is-active');
+
+      // Short enough to feel responsive, long enough to show the mark clearly.
+      window.setTimeout(() => {
+        location.href = destination;
+      }, 560);
+    });
+  });
+})();
